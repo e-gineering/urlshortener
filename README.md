@@ -78,7 +78,7 @@ This uses the `http` profile and starts the app at `http://localhost:8080`. To a
 People in the E-gineering tenant can sign in with their Microsoft work account. Sign-in is optional: anonymous visitors can still see public URLs and follow short links. Features that need sign-in are added in later issues (#33, #3, #19).
 
 - `GET /login` starts sign-in and returns to `/` afterward.
-- `POST /logout` signs out of the app and of Microsoft, then returns to `/`. It requires an antiforgery token in the `__RequestVerificationToken` form field, so another site cannot sign a user out. Without a valid token it returns 400.
+- `POST /logout` signs out of this app only, then returns to `/`. The user's Microsoft sign-in in the browser is not affected, so Outlook, Teams and other Microsoft sites stay signed in, and "Sign in" signs the user straight back in without a password. It requires an antiforgery token in the `__RequestVerificationToken` form field, so another site cannot sign a user out. Without a valid token it returns 400.
 - `GET /api/me` returns `{ "name": "...", "username": "...", "antiforgeryToken": "..." }` for the signed-in user, or 401 if no one is signed in. The page uses it to show "Sign in", or the user's name and a "Sign out" button in a form that carries the token.
 - The sign-in cookie is `HttpOnly` and `SameSite=Lax`.
 - The shared `SecurityToken` still works for scripts and API clients.
@@ -104,6 +104,7 @@ The app registration is `E-g URL Shortener` in the E-gineering tenant:
 - **Supported accounts:** this organization only.
 - **Redirect URIs (Web):** `/signin-oidc` and `/signout-callback-oidc` on `https://u.eginc.io`, `https://as-eastus-eg-urlshortener-01.azurewebsites.net` and `http://localhost:8080`.
 - **Front-channel logout URL:** `https://u.eginc.io/signout-oidc`.
+- `/signout-callback-oidc` and the front-channel logout URL are only used if the app also signs out of Microsoft. It currently does not, but they are kept so that full sign-out is easy to turn back on.
 - **Implicit grant:** ID tokens on, access tokens off.
 - **API permissions:** Microsoft Graph `User.Read` (delegated). Each user sees a one-time consent prompt the first time they sign in, unless an admin grants consent for the tenant.
 

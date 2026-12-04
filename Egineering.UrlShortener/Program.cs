@@ -60,9 +60,8 @@ app.MapPost("/logout", async (HttpContext httpContext, IAntiforgery antiforgery)
         return Results.BadRequest();
     }
 
-    return Results.SignOut(
-        new AuthenticationProperties { RedirectUri = "/" },
-        [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]);
+    await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Redirect("/");
 });
 
 app.MapGet("/api/me", (HttpContext httpContext, ClaimsPrincipal user, IAntiforgery antiforgery) =>
