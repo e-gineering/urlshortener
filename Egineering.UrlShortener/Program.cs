@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Egineering.UrlShortener.DTOs.Request;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -34,6 +35,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 AddServices(builder.Services);
+
+var publicBaseUrl = builder.Configuration["PublicBaseUrl"]?.TrimEnd('/')
+    ?? throw new InvalidOperationException("The PublicBaseUrl setting is missing.");
 
 var app = builder.Build();
 
@@ -207,13 +211,39 @@ app.MapPatch("api/{vanity}/toggle-public", async (string vanity, IAzureTableStor
     }
 });
 
-app.MapGet("api/qr/{url}", (string url, IQRCodeService service) =>
+app.MapGet("/api/urls/{vanity}/qr", async (string vanity, HttpContext httpContext,
+    IAzureTableStorageService storageService, IQRCodeService qrCodeService) =>
 {
-    return GenerateQRCode(url, service);
+    if (!await storageService.VanityExistsAsync(vanity))
+    {
+        return Results.NotFound(new { message = new UrlEntityNotFoundException(vanity).Message });
+    }
+
+    var shortUrl = $"{publicBaseUrl}/{Uri.EscapeDataString(vanity)}";
+    httpContext.Response.Headers.CacheControl = "public, max-age=86400";
+    return GenerateQRCode(Convert.ToBase64String(Encoding.UTF8.GetBytes(shortUrl)), qrCodeService);
 });
 
-app.MapPost("api/qr", (QRCodeGenerationRequest request, IQRCodeService service) =>
+app.MapPost("/api/qr", async (QRCodeGenerationRequest request, HttpContext httpContext,
+    IQRCodeService service, IAntiforgery antiforgery) =>
 {
+    if (!HasValidToken(httpContext.Request))
+    {
+        if (httpContext.User.Identity?.IsAuthenticated != true)
+        {
+            return Results.Json(new { message = "Sign in or send a valid auth token to generate a QR code." }, statusCode: 401);
+        }
+
+        try
+        {
+            await antiforgery.ValidateRequestAsync(httpContext);
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return Results.BadRequest(new { message = "The antiforgery token is missing or invalid." });
+        }
+    }
+
     return GenerateQRCode(request.Url, service);
 });
 
@@ -232,10 +262,15 @@ static void AddServices(IServiceCollection services)
     services.AddSingleton<IQRCodeService, QRCodeService>();
 }
 
+bool HasValidToken(HttpRequest request)
+{
+    return request.Headers.ContainsKey(Constants.Authorization)
+        && request.Headers.Authorization == builder.Configuration[Constants.SecurityToken];
+}
+
 void ValidateAuthHeader(HttpRequest request)
 {
-    if (!request.Headers.ContainsKey(Constants.Authorization)
-        || request.Headers.Authorization != builder.Configuration[Constants.SecurityToken])
+    if (!HasValidToken(request))
     {
         throw new UnauthorizedException();
     }

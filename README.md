@@ -75,7 +75,7 @@ This uses the `http` profile and starts the app at `http://localhost:8080`. To a
 
 ## Sign-in
 
-People in the E-gineering tenant can sign in with their Microsoft work account. Sign-in is optional: anonymous visitors can still see public URLs and follow short links. Features that need sign-in are added in later issues (#33, #3, #19).
+People in the E-gineering tenant can sign in with their Microsoft work account. Sign-in is optional: anonymous visitors can still see public URLs and follow short links. Signed-in users can generate QR codes for any text (`POST /api/qr`). More features that need sign-in are added in later issues (#3, #19).
 
 - `GET /login` starts sign-in and returns to `/` afterward.
 - `POST /logout` signs out of this app only, then returns to `/`. The user's Microsoft sign-in in the browser is not affected, so Outlook, Teams and other Microsoft sites stay signed in, and "Sign in" signs the user straight back in without a password. It requires an antiforgery token in the `__RequestVerificationToken` form field, so another site cannot sign a user out. Without a valid token it returns 400.
@@ -114,11 +114,19 @@ To run the app at another address, add that address's `/signin-oidc` and `/signo
 
 ### QR Codes
 
-To generate a QR code, base64 encode a URL and make a GET request to `/api/qr/{url}` or a POST request to `/api/qr` with the base64 encoded URL in the payload. For example:
+**QR code for an existing short URL.** Anyone can call this. The QR code always contains the official address from the `PublicBaseUrl` setting (`https://u.eginc.io` in production), followed by the vanity. It never uses the address the request was sent to. Returns 404 if the vanity does not exist. Looking up the vanity does not count as a visit.
 
 ```bash
-curl https://yoururl.com/api/qr -k -X POST -d '{"url":"d3d3LmUtZ2luZWVyaW5nLmNvbS9jb250YWN0LXVz"}' -H 'content-type: application/json'
+curl -o assets.png https://u.eginc.io/api/urls/assets/qr
 ```
+
+**QR code for any text.** This requires a signed-in user or the shared token in the `Authorization` header. Without either it returns 401. A signed-in user (the sign-in cookie) must also send the antiforgery token from `/api/me` in the `RequestVerificationToken` header, or the request returns 400. Base64 encode the text (as UTF-8) and send it in the `url` field:
+
+```bash
+curl -o qr.png https://u.eginc.io/api/qr -X POST   -H 'content-type: application/json' -H "Authorization: $TOKEN"   -d '{"url":"d3d3LmUtZ2luZWVyaW5nLmNvbS9jb250YWN0LXVz"}'
+```
+
+The older `GET /api/qr/{url}` endpoint was removed. Base64 text can contain `/`, so some inputs did not match the route.
 
 ## Deployment
 
@@ -130,7 +138,7 @@ The App Service uses its system-assigned managed identity for both storage and s
 - **Security token:** the App Service app setting `SecurityToken` is a Key Vault reference to the secret `SecurityToken` in `kv-eg-urlshortener-01`. To change the token, update it in Key Vault and restart the App Service.
 - **Sign-in:** needs no App Service settings or secrets. The non-secret `AzureAd` settings are in `appsettings.json`. See [Sign-in](#sign-in).
 
-Other non-secret settings (such as `QRCodeTheme`) are also in `appsettings.json`.
+Other non-secret settings (such as `PublicBaseUrl` and `QRCodeTheme`) are also in `appsettings.json`.
 
 ### One-time setup
 
