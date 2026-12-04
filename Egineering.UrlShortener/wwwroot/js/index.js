@@ -66,6 +66,11 @@ function toggleQRCode(button) {
     }
 
     if (!qrCodeImage.getAttribute('src')) {
+        qrCodeImage.addEventListener('error', () => {
+            console.error('Error loading QR code:', qrCodeImage.src);
+            qrCodeImage.removeAttribute('src');
+            qrCodeImage.style.display = 'none';
+        }, { once: true });
         qrCodeImage.src = `/api/urls/${encodeURIComponent(button.dataset.vanity)}/qr`;
     }
     qrCodeImage.style.display = 'block';

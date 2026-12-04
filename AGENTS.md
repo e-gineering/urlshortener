@@ -20,7 +20,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Conventions
 
-- Protected endpoints accept the shared security token (`Authorization` header) for scripts. Endpoints meant for the web page also accept a signed-in user. Write endpoints used with the sign-in cookie must check the antiforgery token.
+- Protected endpoints accept the shared security token (`Authorization` header) for scripts. Endpoints meant for the web page also accept a signed-in user. Every POST, PUT, PATCH or DELETE endpoint that accepts the sign-in cookie must check the antiforgery token (requests with a valid shared token skip the check). `/api/me` returns the token.
 - QR codes put E-g branding on whatever they encode, so never let anonymous callers choose the text. Build short URLs in QR codes from the `PublicBaseUrl` setting, never from the request's `Host` header.
 - Keep endpoint handlers in Program.cs as minimal APIs; put business logic in the Services project.
 

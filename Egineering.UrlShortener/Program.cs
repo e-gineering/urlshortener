@@ -224,11 +224,24 @@ app.MapGet("/api/urls/{vanity}/qr", async (string vanity, HttpContext httpContex
     return GenerateQRCode(Convert.ToBase64String(Encoding.UTF8.GetBytes(shortUrl)), qrCodeService);
 });
 
-app.MapPost("/api/qr", (QRCodeGenerationRequest request, HttpContext httpContext, IQRCodeService service) =>
+app.MapPost("/api/qr", async (QRCodeGenerationRequest request, HttpContext httpContext,
+    IQRCodeService service, IAntiforgery antiforgery) =>
 {
-    if (httpContext.User.Identity?.IsAuthenticated != true && !HasValidToken(httpContext.Request))
+    if (!HasValidToken(httpContext.Request))
     {
-        return Results.Json(new { message = "Sign in or send a valid auth token to generate a QR code." }, statusCode: 401);
+        if (httpContext.User.Identity?.IsAuthenticated != true)
+        {
+            return Results.Json(new { message = "Sign in or send a valid auth token to generate a QR code." }, statusCode: 401);
+        }
+
+        try
+        {
+            await antiforgery.ValidateRequestAsync(httpContext);
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return Results.BadRequest(new { message = "The antiforgery token is missing or invalid." });
+        }
     }
 
     return GenerateQRCode(request.Url, service);

@@ -120,7 +120,7 @@ To run the app at another address, add that address's `/signin-oidc` and `/signo
 curl -o assets.png https://u.eginc.io/api/urls/assets/qr
 ```
 
-**QR code for any text.** This requires a signed-in user or the shared token in the `Authorization` header. Without either it returns 401. Base64 encode the text (as UTF-8) and send it in the `url` field:
+**QR code for any text.** This requires a signed-in user or the shared token in the `Authorization` header. Without either it returns 401. A signed-in user (the sign-in cookie) must also send the antiforgery token from `/api/me` in the `RequestVerificationToken` header, or the request returns 400. Base64 encode the text (as UTF-8) and send it in the `url` field:
 
 ```bash
 curl -o qr.png https://u.eginc.io/api/qr -X POST   -H 'content-type: application/json' -H "Authorization: $TOKEN"   -d '{"url":"d3d3LmUtZ2luZWVyaW5nLmNvbS9jb250YWN0LXVz"}'
