@@ -1,5 +1,10 @@
 ﻿const urlCard = document.getElementById('url-card');
 
+fetch('/api/me')
+    .then(response => response.ok ? response.json() : null)
+    .then(user => renderAccount(user))
+    .catch(() => renderAccount(null));
+
 fetch('api/urls')
     .then(response => response.json())
     .then(data => renderCards(data));
@@ -75,4 +80,15 @@ function addQRCodeElement(card) {
     qrCodeImage.alt = 'QR Code';
     qrCodeImage.style.display = 'none';
     card.querySelector('.card-content').appendChild(qrCodeImage);
+}
+
+function renderAccount(user) {
+    if (user) {
+        const userName = document.getElementById('user-name');
+        userName.textContent = user.name || user.username;
+        userName.hidden = false;
+        document.getElementById('sign-out').hidden = false;
+    } else {
+        document.getElementById('sign-in').hidden = false;
+    }
 }

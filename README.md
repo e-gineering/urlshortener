@@ -30,6 +30,8 @@ The `--location` folder is where Azurite saves its data. Use a folder outside th
 - `SecurityToken` is `super_secret`. Enter this value on the `/setup` page, or send it in the `Authorization` header when you call the write endpoints.
 - `QRCodeTheme` (optional) controls how QR codes look.
 
+Sign-in with Azure AD works locally with no extra setup. The tenant ID and client ID are in `appsettings.json`, and the app registration allows `http://localhost:8080` as a redirect address. See [Sign-in](#sign-in).
+
 To use different values without changing the file, use user secrets. User secrets override `appsettings.Development.json`:
 
 ```bash
@@ -67,8 +69,45 @@ This uses the `http` profile and starts the app at `http://localhost:8080`. To a
 
 - **Main Page**: `http://localhost:8080/` - View all shortened URLs
 - **Setup Page**: `http://localhost:8080/setup` - Configure security key
+- **Sign in / sign out**: `http://localhost:8080/login` and `http://localhost:8080/logout`
 - **Scalar API reference**: `http://localhost:8080/scalar` (Development mode only)
 - **OpenAPI document**: `http://localhost:8080/openapi/v1.json` (Development mode only)
+
+## Sign-in
+
+People in the E-gineering tenant can sign in with their Microsoft work account. Sign-in is optional: anonymous visitors can still see public URLs and follow short links. Features that need sign-in are added in later issues (#33, #3, #19).
+
+- `GET /login` starts sign-in and returns to `/` afterward.
+- `GET /logout` signs out of the app and of Microsoft, then returns to `/`.
+- `GET /api/me` returns `{ "name": "...", "username": "..." }` for the signed-in user, or 401 if no one is signed in. The page uses it to show "Sign in" or the user's name and "Sign out".
+- The sign-in cookie is `HttpOnly` and `SameSite=Lax`.
+- The shared `SecurityToken` still works for scripts and API clients.
+
+`login` and `logout` are reserved paths. A short URL with one of these vanities, or with `setup`, cannot be reached.
+
+### How it works
+
+The app uses Microsoft.Identity.Web (OpenID Connect). It only signs people in and does not call other APIs, so Microsoft sends a signed ID token straight back to `/signin-oidc` in a form POST. The app needs **no client secret or certificate**, and there is nothing in Key Vault for sign-in.
+
+The settings are in the `AzureAd` section of `appsettings.json`. None of them are secrets:
+
+| Setting | Value |
+| --- | --- |
+| `Instance` | `https://login.microsoftonline.com/` |
+| `TenantId` | `c396bef6-8e08-40ab-b4f7-02d01fb0b6ce` (E-gineering) |
+| `ClientId` | `eaf99c69-6d23-4bb8-bac6-8a1f14bc4fa6` |
+
+### App registration
+
+The app registration is `E-g URL Shortener` in the E-gineering tenant:
+
+- **Supported accounts:** this organization only.
+- **Redirect URIs (Web):** `/signin-oidc` and `/signout-callback-oidc` on `https://u.eginc.io`, `https://as-eastus-eg-urlshortener-01.azurewebsites.net` and `http://localhost:8080`.
+- **Front-channel logout URL:** `https://u.eginc.io/signout-oidc`.
+- **Implicit grant:** ID tokens on, access tokens off.
+- **API permissions:** Microsoft Graph `User.Read` (delegated). Each user sees a one-time consent prompt the first time they sign in, unless an admin grants consent for the tenant.
+
+To run the app at another address, add that address's `/signin-oidc` and `/signout-callback-oidc` to the redirect URIs. Owners of the app registration can change it in the Azure portal under **Microsoft Entra ID > App registrations**.
 
 ## API Usage
 
@@ -88,6 +127,7 @@ The App Service uses its system-assigned managed identity for both storage and s
 
 - **Storage:** `ConnectionStrings:AzureStorage` in `appsettings.json` is the table endpoint URL, `https://saeastusegurlshortener01.table.core.windows.net`. This is not a secret. When the setting is a URL, the app signs in to Table Storage with its managed identity instead of using an account key. Locally, `appsettings.Development.json` sets it to a connection string, such as `UseDevelopmentStorage=true` for Azurite.
 - **Security token:** the App Service app setting `SecurityToken` is a Key Vault reference to the secret `SecurityToken` in `kv-eg-urlshortener-01`. To change the token, update it in Key Vault and restart the App Service.
+- **Sign-in:** needs no App Service settings or secrets. The non-secret `AzureAd` settings are in `appsettings.json`. See [Sign-in](#sign-in).
 
 Other non-secret settings (such as `QRCodeTheme`) are also in `appsettings.json`.
 
@@ -152,6 +192,7 @@ az role assignment delete --assignee $(az ad signed-in-user show --query id -o t
 | Identity | Name | Access |
 | --- | --- | --- |
 | GitHub Actions deploy | App registration `sp-eg-urlshortener-github-deploy` | `Website Contributor` on `as-eastus-eg-urlshortener-01` only. Azure accepts its sign-in only from the `production` environment of `e-gineering/urlshortener`. It has no client secret. |
+| Sign-in | App registration `E-g URL Shortener` | Signs users in to the app with Microsoft Graph `User.Read`. It has no client secret or certificate. |
 | App Service | System-assigned managed identity of `as-eastus-eg-urlshortener-01` | `Key Vault Secrets User` on `kv-eg-urlshortener-01` and `Storage Table Data Contributor` on `saeastusegurlshortener01`. Azure deletes it when the App Service is deleted. |
 
 ## Project Structure

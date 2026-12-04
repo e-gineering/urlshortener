@@ -1,11 +1,27 @@
+using System.Security.Claims;
 using Egineering.UrlShortener.DTOs.Request;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Identity.Web;
 using Scalar.AspNetCore;
+using Constants = Egineering.UrlShortener.Services.Helpers.Constants;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+
+builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+builder.Services.AddAuthorization();
+
+builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
 
 AddServices(builder.Services);
 
@@ -21,9 +37,24 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/", async (HttpContext httpContext) => { await ProcessHtmlRequest(httpContext, "index.html"); });
 app.MapGet("/setup", async (HttpContext httpContext) => { await ProcessHtmlRequest(httpContext, "setup.html"); });
+
+app.MapGet("/login", () => Results.Challenge(
+    new AuthenticationProperties { RedirectUri = "/" },
+    [OpenIdConnectDefaults.AuthenticationScheme]));
+
+app.MapGet("/logout", () => Results.SignOut(
+    new AuthenticationProperties { RedirectUri = "/" },
+    [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
+
+app.MapGet("/api/me", (ClaimsPrincipal user) =>
+    user.Identity?.IsAuthenticated == true
+        ? Results.Ok(new { name = user.FindFirstValue("name"), username = user.FindFirstValue("preferred_username") })
+        : Results.Unauthorized());
 
 app.MapGet("/{vanity}", async (string vanity, HttpContext httpContext, IAzureTableStorageService service) =>
 {

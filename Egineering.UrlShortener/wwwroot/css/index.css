@@ -22,6 +22,27 @@ body {
 
 .header {
     background-color: #efeeef;
+    position: relative;
+}
+
+.account {
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.account a {
+    color: rgb(33,150,243);
+    text-decoration: none;
+}
+
+.account a:hover {
+    text-decoration: underline;
+}
+
+#user-name {
+    margin-right: 12px;
 }
 
 .mdc-card {
@@ -151,6 +172,10 @@ body {
     }
 
     .card-header .name {
+        color: #ffffff;
+    }
+
+    #user-name {
         color: #ffffff;
     }
 
