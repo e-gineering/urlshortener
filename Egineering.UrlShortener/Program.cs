@@ -19,7 +19,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-// Call UseRouting after UseStaticFiles so that files such as /favicon.ico are served before they can match the /{vanity} route.
 app.UseRouting();
 app.UseCors();
 
