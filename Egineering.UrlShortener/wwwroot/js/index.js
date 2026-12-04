@@ -52,12 +52,12 @@ function createCard(url) {
     card.querySelector('.url').textContent = url.url;
     card.querySelector('.visits').textContent = url.visits;
     card.querySelector('.copy-short-url-button').dataset.url = shortUrl;
-    card.querySelector('.qr-code-button').dataset.url = shortUrl;
+    card.querySelector('.qr-code-button').dataset.vanity = url.vanity;
 
     return card;
 }
 
-async function toggleQRCode(button) {
+function toggleQRCode(button) {
     const qrCodeImage = button.closest('.mdc-card').querySelector('.qr-code');
 
     if (qrCodeImage.style.display === 'block') {
@@ -65,21 +65,8 @@ async function toggleQRCode(button) {
         return;
     }
 
-    try {
-        // POST instead of GET /api/qr/{url}: App Service decodes %2F in the path, so a URL with slashes does not match the route.
-        const response = await fetch('/api/qr', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: btoa(button.dataset.url) })
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        URL.revokeObjectURL(qrCodeImage.src);
-        qrCodeImage.src = URL.createObjectURL(await response.blob());
-        qrCodeImage.style.display = 'block';
-    } catch (error) {
-        console.error('Error generating QR code:', error);
+    if (!qrCodeImage.getAttribute('src')) {
+        qrCodeImage.src = `/api/urls/${encodeURIComponent(button.dataset.vanity)}/qr`;
     }
+    qrCodeImage.style.display = 'block';
 }

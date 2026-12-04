@@ -41,6 +41,11 @@ public class AzureTableStorageService : IAzureTableStorageService
         return urlEntityUrl;
     }
 
+    public async Task<bool> VanityExistsAsync(string vanity)
+    {
+        return await GetUrlEntityByVanity(vanity) is not null;
+    }
+
     public IEnumerable<ShortenedUrl> GetAllPublicUrls()
     {
         var tableEntities = _tableClient.Query<TableEntity>(entity => entity.PartitionKey == Constants.Url && entity.GetBoolean(Constants.IsPublic).Value == true);
