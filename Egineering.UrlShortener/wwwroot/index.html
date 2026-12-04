@@ -17,6 +17,14 @@
 <body>
     <div class="header mdc-elevation--z2">
         <h1 class="title">E-g Url Shortener</h1>
+        <div class="account">
+            <a id="sign-in" href="/login" hidden>Sign in</a>
+            <form id="sign-out" method="post" action="/logout" hidden>
+                <input type="hidden" name="__RequestVerificationToken" />
+                <span id="user-name"></span>
+                <button type="submit">Sign out</button>
+            </form>
+        </div>
     </div>
 
     <div id="cards"></div>
@@ -33,24 +41,23 @@
                     <strong>Destination: </strong> <span class="url"></span>
                 </div>
                 <div class="visits"></div>
-                <div hidden class="visits"></div>
+                <img class="qr-code" alt="QR Code">
             </div>
             <div class="mdc-card__actions">
                 <div class="mdc-card__action-buttons">
-                    <button data-url="" class="mdc-button mdc-card__action mdc-card__action--button copy-short-url-button" onclick="copyUrl(this);">
+                    <button type="button" class="mdc-button mdc-card__action mdc-card__action--button copy-short-url-button">
                         <div class="mdc-button__ripple"></div>
                         <span class="mdc-button__label">Copy Short URL</span>
                     </button>
-                    <button data-url="" class="mdc-button mdc-card__action mdc-card__action--button qr-code-button" onclick="toggleQRCode(this);">
+                    <button type="button" class="mdc-button mdc-card__action mdc-card__action--button qr-code-button">
                         <div class="mdc-button__ripple"></div>
                         <span class="mdc-button__label">QR Code</span>
                     </button>
                 </div>
             </div>
-            <img class="qr-code" src="" alt="QR Code" style="display: none;">
         </div>
     </template>
 
-    <script src="/js/index.js"></script>
+    <script type="module" src="/js/index.js"></script>
 </body>
 </html>
