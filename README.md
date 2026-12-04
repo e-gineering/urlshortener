@@ -7,65 +7,61 @@ See AGENTS.md for guidance on working with AI coding agents in this repository.
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Azure Storage Account (for storing URL mappings)
-- Optional: Visual Studio 2022 or VS Code with C# extensions
+- [Azurite](https://github.com/Azure/Azurite), the local Azure Storage emulator (for local development)
+- Optional: Visual Studio 2022 or later, or VS Code with the C# Dev Kit extension
 
-## Configuration
+## Local Development
 
-The application requires configuration in `appsettings.json` or via user secrets:
+### 1. Start Azurite
 
-1. **Azure Storage Connection String**: Configure the Azure Table Storage connection
-2. **Security Token**: Set a security token for protected operations
-3. **QR Code Theme** (optional): Customize QR code appearance
+The app stores URLs in Azure Table Storage. Locally, it uses Azurite on port 10002. Start Azurite before you run the app, and leave it running. Use any one of these options:
 
-### Using User Secrets (Recommended for Development)
+- **Visual Studio:** Azurite is included with Visual Studio and starts automatically when you run a project that uses storage. To start it by hand, run `azurite.exe` from `C:\Program Files\Microsoft Visual Studio\<version>\<edition>\Common7\IDE\Extensions\Microsoft\Azure Storage Emulator`.
+- **npm:** `npm install -g azurite`, then `azurite --location ~/.azurite`
+- **Docker:** `docker run -p 10000:10000 -p 10001:10001 -p 10002:10002 mcr.microsoft.com/azure-storage/azurite`
+
+The `--location` folder is where Azurite saves its data. Use a folder outside the repository so that your test data is kept between runs and is not committed.
+
+### 2. Configuration
+
+`Egineering.UrlShortener/appsettings.Development.json` is already set up for local development:
+
+- `ConnectionStrings:AzureStorage` is `UseDevelopmentStorage=true`, which points at Azurite.
+- `SecurityToken` is `super_secret`. Enter this value on the `/setup` page, or send it in the `Authorization` header when you call the write endpoints.
+- `QRCodeTheme` (optional) controls how QR codes look.
+
+To use different values without changing the file, use user secrets. User secrets override `appsettings.Development.json`:
 
 ```bash
 cd Egineering.UrlShortener
-dotnet user-secrets set "ConnectionStrings:AzureStorage" "your-azure-storage-connection-string"
 dotnet user-secrets set "SecurityToken" "your-security-token"
 ```
 
-### Using appsettings.Development.json
+### 3. Run the application
 
-Create or update `Egineering.UrlShortener/appsettings.Development.json`:
+`Egineering.UrlShortener/Properties/launchSettings.json` sets `ASPNETCORE_ENVIRONMENT` to `Development` and sets the ports. Port 8080 is used because Windows (Hyper-V) reserves many of the default ports.
 
-```json
-{
-  "ConnectionStrings": {
-    "AzureStorage": "UseDevelopmentStorage=true"
-  },
-  "SecurityToken": "your-dev-token"
-}
-```
+**Important:** the app must run in the Development environment. In any other environment it does not load `appsettings.Development.json`. It then uses the production table URL from `appsettings.json` and tries to sign in to Azure with your own credentials. When the app starts, check that the log says `Hosting environment: Development`. Do not pass `--no-launch-profile` unless you also set `ASPNETCORE_ENVIRONMENT=Development` yourself.
 
-**Note**: For local development, you can use [Azurite](https://github.com/Azure/Azurite) emulator with `UseDevelopmentStorage=true`.
-
-## Running the Application
-
-### Option 1: Using .NET CLI (Recommended)
-
-Due to Windows port restrictions (Hyper-V reserved ports), use explicit port configuration:
+#### Option 1: Using .NET CLI (Recommended)
 
 ```bash
-dotnet run --project Egineering.UrlShortener/Egineering.UrlShortener.csproj --urls "http://localhost:8080;https://localhost:8081"
+dotnet run --project Egineering.UrlShortener
 ```
 
-The application will start at:
-- HTTP: `http://localhost:8080`
-- HTTPS: `https://localhost:8081`
+This uses the `http` profile and starts the app at `http://localhost:8080`. To also use HTTPS on `https://localhost:8081`, add `--launch-profile https`.
 
-### Option 2: Using Visual Studio
+#### Option 2: Using Visual Studio
 
 1. Open `Egineering.UrlShortener.sln`
 2. Set `Egineering.UrlShortener` as the startup project
-3. Press F5 or click the Run button
+3. Choose the `http` or `https` profile, then press F5 or click the Run button
 
-### Option 3: Using VS Code
+#### Option 3: Using VS Code
 
 1. Open the workspace folder
 2. Press F5 or use the Run and Debug panel
-3. Select ".NET Core Launch (web)" configuration
+3. Select the C# debugger, then the `http` or `https` launch profile
 
 ## Accessing the Application
 
