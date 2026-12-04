@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Egineering.UrlShortener.DTOs.Request;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -16,6 +17,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
 builder.Services.AddAuthorization();
+builder.Services.AddAntiforgery();
 
 builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, options =>
 {
@@ -47,14 +49,36 @@ app.MapGet("/login", () => Results.Challenge(
     new AuthenticationProperties { RedirectUri = "/" },
     [OpenIdConnectDefaults.AuthenticationScheme]));
 
-app.MapGet("/logout", () => Results.SignOut(
-    new AuthenticationProperties { RedirectUri = "/" },
-    [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
+app.MapPost("/logout", async (HttpContext httpContext, IAntiforgery antiforgery) =>
+{
+    try
+    {
+        await antiforgery.ValidateRequestAsync(httpContext);
+    }
+    catch (AntiforgeryValidationException)
+    {
+        return Results.BadRequest();
+    }
 
-app.MapGet("/api/me", (ClaimsPrincipal user) =>
-    user.Identity?.IsAuthenticated == true
-        ? Results.Ok(new { name = user.FindFirstValue("name"), username = user.FindFirstValue("preferred_username") })
-        : Results.Unauthorized());
+    return Results.SignOut(
+        new AuthenticationProperties { RedirectUri = "/" },
+        [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]);
+});
+
+app.MapGet("/api/me", (HttpContext httpContext, ClaimsPrincipal user, IAntiforgery antiforgery) =>
+{
+    if (user.Identity?.IsAuthenticated != true)
+    {
+        return Results.Unauthorized();
+    }
+
+    return Results.Ok(new
+    {
+        name = user.FindFirstValue("name"),
+        username = user.FindFirstValue("preferred_username"),
+        antiforgeryToken = antiforgery.GetAndStoreTokens(httpContext).RequestToken
+    });
+});
 
 app.MapGet("/{vanity}", async (string vanity, HttpContext httpContext, IAzureTableStorageService service) =>
 {

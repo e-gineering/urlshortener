@@ -19,8 +19,11 @@
         <h1 class="title">E-g Url Shortener</h1>
         <div class="account">
             <a id="sign-in" href="/login" hidden>Sign in</a>
-            <span id="user-name" hidden></span>
-            <a id="sign-out" href="/logout" hidden>Sign out</a>
+            <form id="sign-out" method="post" action="/logout" hidden>
+                <input type="hidden" name="__RequestVerificationToken" />
+                <span id="user-name"></span>
+                <button type="submit">Sign out</button>
+            </form>
         </div>
     </div>
 

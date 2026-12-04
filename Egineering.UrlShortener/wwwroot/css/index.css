@@ -21,28 +21,57 @@ body {
 }
 
 .header {
+    align-items: center;
     background-color: #efeeef;
-    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+}
+
+.header .title {
+    grid-column: 2;
 }
 
 .account {
-    position: absolute;
-    right: 24px;
-    top: 50%;
-    transform: translateY(-50%);
+    grid-column: 3;
+    justify-self: end;
+    padding: 0 24px;
 }
 
-.account a {
-    color: rgb(33,150,243);
+.account a,
+.account button {
+    background: none;
+    border: none;
+    color: #1565c0;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
     text-decoration: none;
 }
 
-.account a:hover {
+.account a:hover,
+.account button:hover {
     text-decoration: underline;
 }
 
 #user-name {
     margin-right: 12px;
+}
+
+@media (max-width: 700px) {
+    .header {
+        grid-template-columns: 1fr;
+    }
+
+    .header .title {
+        grid-column: 1;
+        padding-bottom: 8px;
+    }
+
+    .account {
+        grid-column: 1;
+        justify-self: center;
+        padding: 0 24px 16px;
+    }
 }
 
 .mdc-card {
@@ -177,6 +206,11 @@ body {
 
     #user-name {
         color: #ffffff;
+    }
+
+    .account a,
+    .account button {
+        color: rgb(33,150,243);
     }
 
     .mdc-divider {

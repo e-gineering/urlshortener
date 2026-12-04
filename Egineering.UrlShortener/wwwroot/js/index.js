@@ -84,10 +84,10 @@ function addQRCodeElement(card) {
 
 function renderAccount(user) {
     if (user) {
-        const userName = document.getElementById('user-name');
-        userName.textContent = user.name || user.username;
-        userName.hidden = false;
-        document.getElementById('sign-out').hidden = false;
+        const signOut = document.getElementById('sign-out');
+        signOut.querySelector('#user-name').textContent = user.name || user.username;
+        signOut.elements.__RequestVerificationToken.value = user.antiforgeryToken;
+        signOut.hidden = false;
     } else {
         document.getElementById('sign-in').hidden = false;
     }

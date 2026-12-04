@@ -69,7 +69,7 @@ This uses the `http` profile and starts the app at `http://localhost:8080`. To a
 
 - **Main Page**: `http://localhost:8080/` - View all shortened URLs
 - **Setup Page**: `http://localhost:8080/setup` - Configure security key
-- **Sign in / sign out**: `http://localhost:8080/login` and `http://localhost:8080/logout`
+- **Sign in / sign out**: the link and button in the page header (`GET /login` and `POST /logout`)
 - **Scalar API reference**: `http://localhost:8080/scalar` (Development mode only)
 - **OpenAPI document**: `http://localhost:8080/openapi/v1.json` (Development mode only)
 
@@ -78,8 +78,8 @@ This uses the `http` profile and starts the app at `http://localhost:8080`. To a
 People in the E-gineering tenant can sign in with their Microsoft work account. Sign-in is optional: anonymous visitors can still see public URLs and follow short links. Features that need sign-in are added in later issues (#33, #3, #19).
 
 - `GET /login` starts sign-in and returns to `/` afterward.
-- `GET /logout` signs out of the app and of Microsoft, then returns to `/`.
-- `GET /api/me` returns `{ "name": "...", "username": "..." }` for the signed-in user, or 401 if no one is signed in. The page uses it to show "Sign in" or the user's name and "Sign out".
+- `POST /logout` signs out of the app and of Microsoft, then returns to `/`. It requires an antiforgery token in the `__RequestVerificationToken` form field, so another site cannot sign a user out. Without a valid token it returns 400.
+- `GET /api/me` returns `{ "name": "...", "username": "...", "antiforgeryToken": "..." }` for the signed-in user, or 401 if no one is signed in. The page uses it to show "Sign in", or the user's name and a "Sign out" button in a form that carries the token.
 - The sign-in cookie is `HttpOnly` and `SameSite=Lax`.
 - The shared `SecurityToken` still works for scripts and API clients.
 
