@@ -22,3 +22,8 @@ Guidance for AI coding agents working in this repository.
 
 - Write endpoints (POST/PUT/PATCH under /api) are protected by a shared security token checked in ValidateAuthHeader in Program.cs, not a full auth framework.
 - Keep endpoint handlers in Program.cs as minimal APIs; put business logic in the Services project.
+
+## Frontend
+
+- Do not add a frontend library or a build step.
+- Never use `innerHTML` with data. Use `textContent`, because values such as link names come from users and could contain HTML or script.
