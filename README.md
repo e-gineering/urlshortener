@@ -14,9 +14,9 @@ See AGENTS.md for guidance on working with AI coding agents in this repository.
 
 ### 1. Start Azurite
 
-The app stores URLs in Azure Table Storage. Locally, it uses Azurite on port 10002. Start Azurite before you run the app, and leave it running. Use any one of these options:
+The app stores URLs in Azure Table Storage. Locally, it uses Azurite on port 10002. You must start Azurite yourself before you run the app, and leave it running. Running the app does not start Azurite, including from Visual Studio, because this project does not configure an Azurite service dependency. Use any one of these options:
 
-- **Visual Studio:** Azurite is included with Visual Studio and starts automatically when you run a project that uses storage. To start it by hand, run `azurite.exe` from `C:\Program Files\Microsoft Visual Studio\<version>\<edition>\Common7\IDE\Extensions\Microsoft\Azure Storage Emulator`.
+- **Copy included with Visual Studio:** run `azurite.exe --location <folder>` from `C:\Program Files\Microsoft Visual Studio\<version>\<edition>\Common7\IDE\Extensions\Microsoft\Azure Storage Emulator`.
 - **npm:** `npm install -g azurite`, then `azurite --location ~/.azurite`
 - **Docker:** `docker run -p 10000:10000 -p 10001:10001 -p 10002:10002 mcr.microsoft.com/azure-storage/azurite`
 
