@@ -19,6 +19,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseRouting();
 app.UseCors();
 
 app.MapGet("/", async (HttpContext httpContext) => { await ProcessHtmlRequest(httpContext, "index.html"); });
@@ -36,6 +37,11 @@ app.MapGet("/{vanity}", async (string vanity, HttpContext httpContext, IAzureTab
     catch (RequestFailedException requestFailedException)
     {
         await HandleRequestFailedException(httpContext.Response, requestFailedException);
+    }
+    catch (UrlEntityNotFoundException urlEntityNotFoundException)
+    {
+        httpContext.Response.StatusCode = 404;
+        await httpContext.Response.WriteAsJsonAsync(new { message = urlEntityNotFoundException.Message });
     }
 });
 
