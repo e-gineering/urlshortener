@@ -25,10 +25,5 @@ Guidance for AI coding agents working in this repository.
 
 ## Frontend
 
-The frontend is plain JavaScript with ES modules and no library or build step. If keeping the page in sync with data becomes hard to manage, Lit is the library to consider adding.
-
-- Write page text with `textContent`. Never use `innerHTML` with data, because a value such as a link name could contain HTML or script.
-- Put markup in `<template>` elements in the HTML, not in JavaScript strings.
-- Load scripts with `<script type="module">`, and share code with `import` and `export`. Use the `.js` extension.
-- Do not use inline event handlers such as `onclick`. Use `addEventListener`, with one listener on the container for a list of items.
-- Use one small script per page, plus shared modules such as `js/account.js` for the sign-in state in the header.
+- Do not add a frontend library or a build step.
+- Never use `innerHTML` with data. Use `textContent`, because values such as link names come from users and could contain HTML or script.
